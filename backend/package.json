@@ -1,0 +1,25 @@
+{
+  "name": "filamed-backend",
+  "version": "1.0.0",
+  "description": "Backend do sistema de Gerenciamento de Filas Hospitalares (MVP Acadêmico)",
+  "main": "src/index.js",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "prisma:push": "prisma db push",
+    "seed": "node src/seed.js",
+    "dev": "prisma db push && node --watch src/index.js",
+    "start": "prisma db push && node src/index.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "prisma": "^6.16.0"
+  }
+}

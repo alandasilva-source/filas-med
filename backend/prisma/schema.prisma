@@ -1,0 +1,91 @@
+// Estrutura compatível com SQLite (execução local imediata) e 100% compatível com PostgreSQL
+// (sem enums nativos específicos de provedor; domínios validados na camada de aplicação).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String           @id @default(cuid())
+  name            String
+  email           String           @unique
+  passwordHash    String
+  role            String           @default("PROFESSIONAL") // ADMIN | PROFESSIONAL
+  specialty       String?
+  active          Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  handledTickets  Ticket[]         @relation("HandledTickets")
+  auditLogs       AuditLog[]
+  alertsTriggered EmergencyAlert[] @relation("AlertsTriggered")
+}
+
+model ClinicConfig {
+  id               Int      @id @default(1)
+  hospitalName     String   @default("Hospital Universitário Vida Plena")
+  dailyTicketLimit Int      @default(120)
+  updatedAt        DateTime @updatedAt
+}
+
+model Ticket {
+  id                 String    @id @default(cuid())
+  code               String
+  patientName        String
+  patientInitials    String
+  maskedDocument     String
+  riskLevel          String    // EMERGENCY | URGENT | LESS_URGENT | NON_URGENT
+  riskWeight         Int       // 1..4 (menor = maior prioridade)
+  legalPriority      String    @default("NONE") // NONE | ELDERLY | PREGNANT | PCD
+  hasLegalPriority   Boolean   @default(false)
+  triageNotes        String?
+  status             String    @default("WAITING") // WAITING | CALLED | IN_SERVICE | COMPLETED | CANCELLED
+  room               String?
+  createdAt          DateTime  @default(now())
+  calledAt           DateTime?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  waitTimeMinutes    Int?
+  serviceTimeMinutes Int?
+  handledById        String?
+  handledBy          User?     @relation("HandledTickets", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, riskWeight, createdAt])
+  @@index([createdAt])
+  @@index([code])
+}
+
+model EmergencyAlert {
+  id            String    @id @default(cuid())
+  ticketCode    String?
+  location      String
+  symptom       String
+  active        Boolean   @default(true)
+  triggeredById String
+  triggeredBy   User      @relation("AlertsTriggered", fields: [triggeredById], references: [id], onDelete: Cascade)
+  resolvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([active, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail String
+  userRole  String
+  action    String
+  entity    String
+  entityId  String?
+  details   String
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
